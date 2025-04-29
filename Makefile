@@ -1,85 +1,99 @@
+## Makefile for mach_cffeps 
+## code uses RPN's rmn and vgrid libraries, make sure appropriate environments are set e.g.:
+## for s.compile
+## . r.load.dot /fs/ssm/eccc/mrd/rpn/MIG/ENV/rpnpy/2.1-u2.5 main/opt/intelcomp/inteloneapi-2022.1.2/intelcomp+mpi+mkl
+## . r.load.dot /fs/ssm/eccc/mrd/rpn/code-tools/1.6.8
+
+SRCDIR=src/mach_cffeps4
 LIBS=-lm
-INCLUDES=-Iinclude
-# DEBUG=-g
+INCLUDES=-Iobj
+#DEBUG=-g -C -warn all -init=snan -init=arrays
 
-# For some reason, using the default -O2 optimization level generate errors in the CSV decoding.
-# TODO: Fix that with appropriate strncompare in cffeps.c
-CFLAGS=-O0
+CFLAGS=-traceback
+FFLAGS=-O2 -traceback -module ./obj $(INCLUDES)
+#CFLAGS=
+#FFLAGS=-fbacktrace
 
-BIN=bin/cffeps
-OBJS=obj/bdlffmc.o \
-	 obj/emissions.o \
-	 obj/energy.o \
-	 obj/eqffmc.o \
-	 obj/hrffmc.o \
-	 obj/fbp_2009.o \
-	 obj/fbp_2009_pro.o \
-	 obj/fwi84.o \
-	 obj/thermo.o \
-	 obj/julian.o \
-	 obj/plume.o \
-	 obj/reademissions.o \
-	 obj/readfeps.o \
-	 obj/readprofile.o \
-	 obj/writefeps.o 
+BIN=bin/mach_cffeps
+
+OBJS=obj/mach_cffeps_mod.o \
+	 obj/mach_readfst.o \
+	 obj/mach_cffeps_emissions_mod.o \
+	 obj/mach_cffeps_plumes_mod.o \
+	 obj/mach_cffeps_fbp_mod.o \
+	 obj/mach_cffeps_speciations_mod.o \
+	 obj/mach_cffeps_diurnal_mod.o \
+	 obj/mach_cffeps.o \
+	 obj/mach_cffeps_init.o \
+	 obj/mach_cffeps_energy.o \
+	 obj/mach_cffeps_procalc.o \
+	 obj/mach_cffeps_calc.o
 
 CC=icc
+F90=ifort
 
 .PHONY: clean distclean
 
-cffeps: src/CFFEPS/cffeps.c $(OBJS)
-	$(CC) $(CFLAGS) $(DEBUG) src/CFFEPS/cffeps.c -o $(BIN) $(OBJS) $(LIBS) $(INCLUDES)
+cffeps4: $(OBJS)
+#	$(F90) $(FFLAGS) $(DEBUG) -o $(BIN) $(OBJS) $(LIBS) $(INCLUDES)
+	s.compile -optf="$(FFLAGS)" -obj $(OBJS) -o $(BIN) -libappl vgrid rmn
 
-obj/bdlffmc.o: src/diurnal/bdlffmc.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/diurnal/bdlffmc.c -o obj/bdlffmc.o $(INCLUDES)
+obj/mach_cffeps_mod.mod: $(SRCDIR)/mach_cffeps_mod.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_mod.f90 
 
-obj/cffeps.o: src/CFFEPS/cffeps.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) cffeps.c -o obj/cffeps.o  $(INCLUDES)
+obj/mach_readfst.o: $(SRCDIR)/mach_readfst.f90
+	s.compile -src $(SRCDIR)/mach_readfst.f90 -compdir obj/ -libappl vgrid rmn -O 2  
 
-obj/emissions.o: src/CFFEPS/emissions.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/CFFEPS/emissions.c -o obj/emissions.o  $(INCLUDES)
+obj/mach_cffeps_mod.o: $(SRCDIR)/mach_cffeps_mod.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_mod.f90 -o obj/mach_cffeps_mod.o 
 
-obj/energy.o: src/CFFEPS/energy.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/CFFEPS/energy.c -o obj/energy.o  $(INCLUDES)
+obj/mach_cffeps_emissions_mod.mod: $(SRCDIR)/mach_cffeps_emissions_mod.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_emissions_mod.f90 
 
-obj/eqffmc.o: src/diurnal/eqffmc.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/diurnal/eqffmc.c -o obj/eqffmc.o $(INCLUDES)
-	
-obj/hrffmc.o: src/diurnal/hrffmc.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/diurnal/hrffmc.c -o obj/hrffmc.o $(INCLUDES)
+obj/mach_cffeps_emissions_mod.o: $(SRCDIR)/mach_cffeps_emissions_mod.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_emissions_mod.f90 -o obj/mach_cffeps_emissions_mod.o  
 
-obj/fbp_2009.o: src/fbp2009/fbp_2009.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/fbp2009/fbp_2009.c -o obj/fbp_2009.o  $(INCLUDES)
+obj/mach_cffeps_plumes_mod.mod: $(SRCDIR)/mach_cffeps_plumes_mod.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_plumes_mod.f90 
 
-obj/fbp_2009_pro.o: src/fbp2009/fbp_2009_pro.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/fbp2009/fbp_2009_pro.c -o obj/fbp_2009_pro.o  $(INCLUDES)
+obj/mach_cffeps_plumes_mod.o: $(SRCDIR)/mach_cffeps_plumes_mod.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_plumes_mod.f90 -o obj/mach_cffeps_plumes_mod.o  
 
-obj/fwi84.o: src/fwi84/fwi84.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/fwi84/fwi84.c -o obj/fwi84.o $(INCLUDES)
+obj/mach_cffeps_fbp_mod.mod: $(SRCDIR)/mach_cffeps_fbp_mod.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_fbp_mod.f90 
 
-obj/julian.o: src/utils/julian.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/utils/julian.c -o obj/julian.o $(INCLUDES)
+obj/mach_cffeps_fbp_mod.o: $(SRCDIR)/mach_cffeps_fbp_mod.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_fbp_mod.f90 -o obj/mach_cffeps_fbp_mod.o  
 
-obj/plume.o: src/CFFEPS/plume.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/CFFEPS/plume.c -o obj/plume.o  $(INCLUDES)
+obj/mach_cffeps_speciations_mod.mod: $(SRCDIR)/mach_cffeps_speciations_mod.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_speciations_mod.f90  
 
-obj/reademissions.o: src/utils/reademissions.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/utils/reademissions.c -o obj/reademissions.o  $(INCLUDES)
+obj/mach_cffeps_speciations_mod.o: $(SRCDIR)/mach_cffeps_speciations_mod.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_speciations_mod.f90 -o obj/mach_cffeps_speciations_mod.o 
 
-obj/readfeps.o: src/utils/readfeps.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/utils/readfeps.c -o obj/readfeps.o  $(INCLUDES)
+obj/mach_cffeps_diurnal_mod.o: $(SRCDIR)/mach_cffeps_diurnal_mod.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_diurnal_mod.f90 -o obj/mach_cffeps_diurnal_mod.o 
 
-obj/readprofile.o: src/utils/readprofile.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/utils/readprofile.c -o obj/readprofile.o  $(INCLUDES)
+obj/mach_cffeps.o: $(SRCDIR)/mach_cffeps.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps.f90 -o obj/mach_cffeps.o
 
-obj/thermo.o: src/thermo/thermo.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/thermo/thermo.c -o obj/thermo.o $(INCLUDES)
+obj/mach_cffeps_init.o: $(SRCDIR)/mach_cffeps_init.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_init.f90 -o obj/mach_cffeps_init.o
 
-obj/writefeps.o: src/utils/writefeps.c 
-	$(CC) -c $(CFLAGS) $(DEBUG) src/utils/writefeps.c -o obj/writefeps.o  $(INCLUDES)
+obj/mach_cffeps_energy.o: $(SRCDIR)/mach_cffeps_energy.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_energy.f90 -o obj/mach_cffeps_energy.o
+
+obj/mach_cffeps_procalc.o: $(SRCDIR)/mach_cffeps_procalc.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_procalc.f90 -o obj/mach_cffeps_procalc.o
+
+obj/mach_cffeps_calc.o: $(SRCDIR)/mach_cffeps_calc.f90
+	$(F90) $(FFLAGS) $(DEBUG) -c $(SRCDIR)/mach_cffeps_calc.f90 -o obj/mach_cffeps_calc.o  
+
+$(OBJ_DIR)/%.o: %.f90
+	$(F90) $(FFLAGS) -c $@ $<
 
 clean:
-	rm -f $(OBJS)
+	rm -f $(OBJS) obj/*.mod obj/*.f90
 
 distclean: clean
 	rm -f $(BIN)

@@ -1,31 +1,75 @@
-# Canadian Forest Fire Emission Prediction System #
-Source code from Dr. Kerry Anderson of Canadian Forest Service, Natural Resources Canada, Government of Canada
+## This is CFFEPS ECCC RAQDPS branch ##
 
-Current Version of [CFFEPS User Manual](CFFEPS_20180607_v2.pdf)
+Source code from Dr. Kerry Anderson of Canadian Forest Service, Natural
+Resources Canada, Government of Canada - original C code ported to FORTRAN by
+ECCC for operational RAQDPS.  Current code utilizing IO functions of
+https://github.com/ECCC-ASTD-MRD/librmn needed for operational NWP data access.
 
-The code posted here is the version of the CFFEPS source code that was used in the study described in the manuscript entitled **"The FireWork air quality forecast system with biomass burning emissions from the Canadian Forest Fire Emissions Prediction System"** that was submitted to the journal [Geoscientific Model Development](https://www.geoscientific-model-development.net) in 2019.
+Current Version of [CFFEPS User Manual](CFFEPS_20201123_v2.10.pdf)
 
----
+Internal revision tracking: this is cloned from arqi/cffeps repository (tag
+CFFEPSv4.1) revision -- extracted and modified for github release.
+*/cffeps/commit/98265cb5f27f6696e6fa44af6073e95601f7ada9*
 
-Once the files have been extracted, a file structure will be as follows:
+## Standalone (offline) version ##
+The main program is for standalone (or offline) calculation of fire emissions,
+with inputs/outputs similar to the original C version (CFFEPS v2.x).
 
-    \Makefile
-    \include    (contains all the include files required by CFFEPS)
-    \obj        (contains the compiled objects)
-    \src        (contains the source code written in C)
-    \bin        (empty for compiled output)
+Instead of input control as `ini file` pass as argument in the v2x version,
+this v4x FORTRAN version expects control file as FORTRAN namelist input
+`input_config.nml`
 
-In the \src directory will be the following file structure
+However, the output plume injection height parameters estimate from CFFEPSv4x
+can be different from the original C version, largely due to different
+meteorlogical inputs.  The original C version calculates plume injection height
+with 5-layer extracted, thus layer-interpolated, meteorology whereas the FORTRAN
+version allows for native fst input with full GEM model layers.
 
-    \src\CFFEPS     (contains the CFFEPS source code and relevant files)
-    \src\diurnal    (contains diurnal adjustment calculations for the Fine Fuel Moisture Code FFFMC)
-    \src\fbp2009    (contains the source code for the Canadaian Forest Fire Behaviour Prediction (FBP) System)
-    \src\fwi84      (contains the source code for the Canadaian Forest Fire Weather Index (FWI) System)
-    \src\thermo     (contains source code to do some rudimentary thermodynamic calculations)
-    \src\utils      (conatins some utility functions for CFFEPS, such as reading and writing input files)
+Compared to the original C version, the actual 'cffeps' executable
+runtime is longer with this FORTRAN standalone version due to online access of
+input hourly meteorology files (GEM fst). This IO overhead is now part of CFFEPS
+runtime.
 
-    
----
+#### Forecast vs. Hindcast ####
+CFFEPS is primarily adopted for RAQDPSFW (FireWork) forecast operation, however
+the same suite can be easily modified to process emissions for hindcast runs.
 
-Internal revision tracking: this is cloned from arqi/cffeps repository (tag v2.03) revision 
-*/cffeps/commit/6473bc036b96f8007f9d140bf684c52c17fdefde*
+The main difference between forecast and hindcast is that, forecast assumes
+hotspot persistence, such that past 24-hr hotspot is used to estimate emissions
+for the forecast runs, thus emissions generated with forecast meteorology.
+OTH, with hindcast, curren-day hotspots are used with current-day meteorology for
+more temporal matching fire emissions.
+
+
+## Online version ##
+The subroutines in this version have been included in research version of
+[GEM-MACH] as CFFEPS module to provide runtime, online calculation of fire
+emissions (i.e. CFFEPS-online version).
+
+Pre-processing of fire input with 24-hour fire energy spin-up is necessary for
+this option.
+
+This online CFFEPS pre-processing step have also been incorporated in the
+gemmach_module and is triggered by gem-mach namelist `chm_cffeps_online_l=.true.`.
+
+The CFFEPS-online version is applicable for GEM-MACH 2-way coupled simulation
+when meteorology influenceing fire emissions can be altered due direct/indirect
+aerosol effects.
+
+Following lists the equivalent subroutine as used in GEM-MACH module
+
+| **CFFEPSv4 standalone** | **GEMMACH CFFEPS module** | **Note** |
+| :---  | :--- | :--- |
+| mach_cffeps_main.ftn90 | mach_cffeps.f90 | main program/subroutine |
+| mach_cffeps_init.f90 | chm_cffeps_init.ftn90 |
+| mach_cffeps_emissions_mod.f90 | mach_cffeps_emissions_mod.ftn90 |
+| mach_cffeps_calc.f90 | mach_cffeps_calc.ftn90 |
+| mach_cffeps_speciations_mod.f90 | mach_cffeps_speciations_mod.ftn90 | ADOM2/SAPRC speciation profile
+| mach_cffeps_procalc.f90 | mach_cffeps_procalc.ftn90 |
+| mach_cffeps_plumes_mod.f90 | mach_cffeps_plumes_mod.ftn90 |
+| mach_cffeps_energy.f90 | mach_cffeps_energy.ftn90 |
+| mach_cffeps_diurnal_mod.f90 | mach_cffeps_diurnal_mod.ftn90 |
+| mach_cffeps_fbp_mod.f90 | mach_cffeps_fbp_mod.ftn90 |
+| mach_cffeps_mod.f90 | mach_cffeps_mod.ftn90 |
+| mach_readfst.f90 | | standalone use only |
+
